@@ -55,7 +55,7 @@ export default function FeaturesSection() {
       <div className="container">
 
         <SectionHeading
-          eyebrow="Why SkillForge"
+          eyebrow="Why SkillEnv"
           title="Everything you need to build practical skills"
           description="We focus on measurable learning outcomes, meaningful projects and transparent evaluation."
         />

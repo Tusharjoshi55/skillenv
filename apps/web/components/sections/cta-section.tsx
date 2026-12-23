@@ -23,7 +23,7 @@ export default function CTASection() {
           </p>
 
           <Link
-            href="/internships"
+            href="/internship"
             className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-white px-6 text-sm font-bold text-[#242044] transition hover:bg-[#F0EEFF]"
           >
             Explore internships

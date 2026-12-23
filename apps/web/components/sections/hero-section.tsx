@@ -33,7 +33,7 @@ export default function HeroSection() {
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/internships" className="primary-button">
+            <Link href="/internship" className="primary-button">
               Explore internships
               <ArrowRight size={18} />
             </Link>

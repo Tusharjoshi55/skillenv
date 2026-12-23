@@ -1,9 +1,7 @@
-
-
-
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import { AppProviders } from "@/components/providers/auth-provider";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -12,11 +10,11 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "SkillForge | Learn. Build. Prove.",
-    template: "%s | SkillForge",
+    default: "skillenv | Learn. Build. Prove.",
+    template: "%s | skillenv.in",
   },
   description:
-    "Learn industry-relevant skills through structured internships, daily tasks, real projects and verifiable credentials.",
+    "Learn practical skills, complete real-world projects, and prove your abilities with skillenv.in.",
 };
 
 export default function RootLayout({
@@ -27,7 +25,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-        {children}
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

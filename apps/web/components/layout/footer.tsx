@@ -11,7 +11,7 @@ export default function Footer() {
           <Link href="/" className="flex items-center gap-2">
             <GraduationCap className="text-[var(--primary)]" size={27} />
             <span className="text-xl font-bold">
-              SkillForge
+              SkillEnv
             </span>
           </Link>
 
@@ -33,7 +33,8 @@ export default function Footer() {
         <div>
           <h3 className="font-semibold">Explore</h3>
           <div className="mt-4 flex flex-col gap-3 text-sm text-[var(--secondary)]">
-            <Link href="/internships">Internships</Link>
+            <Link href="/internship">Internships</Link>
+            <Link href="/verify">Verify certificate</Link>
             <Link href="/#how-it-works">How it works</Link>
             <Link href="/#about">About us</Link>
           </div>
@@ -52,7 +53,7 @@ export default function Footer() {
 
       <div className="border-t border-[var(--border)] py-5">
         <p className="container text-sm text-[var(--secondary)]">
-          © {new Date().getFullYear()} SkillForge. All rights reserved.
+          © {new Date().getFullYear()} SkillEnv. All rights reserved.
         </p>
       </div>
     </footer>
