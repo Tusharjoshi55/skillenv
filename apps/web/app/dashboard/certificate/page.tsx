@@ -20,16 +20,18 @@ import {
 import CertificateStatus from "@/components/dashboard/certificate-status";
 import { getApiErrorMessage } from "@/lib/api";
 import {
+  analyzeGithubRepo,
   confirmBillingPayment,
   createBillingCheckout,
   downloadCertificate,
   getMyCertificate,
   issueCertificate,
 } from "@/lib/platform-api";
-import type { CertificateResponse } from "@/types/internship";
+import type { CertificateResponse, GitHubAnalysisResponse } from "@/types/internship";
 
 export default function CertificatePage() {
   const [data, setData] = useState<CertificateResponse | null>(null);
+  const [githubAnalysis, setGithubAnalysis] = useState<GitHubAnalysisResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -54,8 +56,27 @@ export default function CertificatePage() {
   }, []);
 
   useEffect(() => {
-    void loadCertificate();
+    const timer = setTimeout(() => {
+      void loadCertificate();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadCertificate]);
+
+  async function handleAnalyzeGithub() {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const res = await analyzeGithubRepo();
+      setGithubAnalysis(res);
+      setMessage(`GitHub analysis complete: ${res.score}/100 (${res.status})`);
+      await loadCertificate();
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleSandboxPay() {
     setBusy(true);
@@ -418,6 +439,20 @@ export default function CertificatePage() {
                 ? "All requirements and payment checks are complete. Click below to generate your verified certificate."
                 : "Your certificate will become available after successful completion, final approval and applicable certification payment."}
             </p>
+            <button
+              onClick={handleAnalyzeGithub}
+              disabled={busy}
+              className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#635BDB] px-4 py-2 text-xs font-semibold text-[#635BDB] hover:bg-[#F0EFFF] disabled:opacity-60"
+            >
+              <ShieldCheck size={15} />
+              {busy ? "Analyzing..." : "Analyze GitHub Repository"}
+            </button>
+            {githubAnalysis && (
+              <div className="mt-3 rounded-lg bg-[#F8F7FF] border border-[#DCD9FF] p-3 text-left text-xs text-[#344054]">
+                <strong>Score: {githubAnalysis.score}/100 ({githubAnalysis.status})</strong>
+                <p className="mt-1 text-[#667085]">{githubAnalysis.summary}</p>
+              </div>
+            )}
             {canIssue && (
               <button
                 onClick={handleIssue}

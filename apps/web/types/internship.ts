@@ -8,6 +8,8 @@ export interface UserResponse {
   bio: string | null;
   githubUsername: string | null;
   linkedinUrl: string | null;
+  avatarUrl: string | null;
+  authProvider: string;
   createdAt: string;
 }
 
@@ -242,13 +244,76 @@ export interface ProjectWorkspaceResponse {
 
 export interface PaymentStatusResponse {
   paymentId: number | null;
-  enrollmentId: number;
+  enrollmentId: number | null;
+  internshipId: number | null;
+  internshipTitle: string | null;
+  userEmail: string;
+  userName: string;
   amount: number;
   currency: string;
-  status: "paid" | "pending" | "not-required" | "failed";
+  status: "paid" | "pending" | "pending_verification" | "rejected" | "not-required" | "failed";
   provider: string;
   transactionRef: string | null;
+  upiUtr: string | null;
+  payerName: string | null;
+  paymentNote: string | null;
+  qrPayload: string | null;
+  rejectionReason: string | null;
   paidAt: string | null;
+  createdAt: string | null;
+}
+
+export interface BillingConfigResponse {
+  provider: string;
+  upiId: string;
+  merchantName: string;
+  qrImageUrl: string;
+  paymentRequired: boolean;
+  currency: string;
+  defaultFee: number;
+}
+
+export interface VideoCourseResponse {
+  id: number;
+  internshipId: number;
+  internshipTitle: string;
+  moduleOrder: number;
+  title: string;
+  description: string | null;
+  videoUrl: string;
+  thumbnailUrl: string | null;
+  duration: string;
+  published: boolean;
+}
+
+export interface OfferLetterResponse {
+  id: number;
+  offerCode: string;
+  studentName: string;
+  internshipName: string;
+  domain: string;
+  duration: string;
+  startDate: string;
+  endDate: string;
+  issuedAt: string;
+}
+
+export interface GitHubAnalysisResponse {
+  status: string;
+  score: number;
+  summary: string;
+  githubUrl: string;
+}
+
+export interface AdminOverviewResponse {
+  totalUsers: number;
+  totalInternships: number;
+  totalVideos: number;
+  totalEnrollments: number;
+  pendingPayments: number;
+  paidPayments: number;
+  offerLettersIssued: number;
+  certificatesIssued: number;
 }
 
 export type RequirementStatus = "completed" | "pending" | "in-review";

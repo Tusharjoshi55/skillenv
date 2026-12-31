@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { LockKeyhole, Save } from "lucide-react";
 
 import { useAuth } from "@/components/providers/auth-provider";
@@ -15,6 +15,17 @@ export default function SettingsPage() {
   const [githubUsername, setGithubUsername] = useState(user?.githubUsername ?? "");
   const [linkedinUrl, setLinkedinUrl] = useState(user?.linkedinUrl ?? "");
   const [profileMsg, setProfileMsg] = useState("");
+
+  useEffect(() => {
+    if (!user) return;
+    const t = setTimeout(() => {
+      setFullName(user.fullName ?? "");
+      setBio(user.bio ?? "");
+      setGithubUsername(user.githubUsername ?? "");
+      setLinkedinUrl(user.linkedinUrl ?? "");
+    }, 0);
+    return () => clearTimeout(t);
+  }, [user]);
   const [profileErr, setProfileErr] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
 

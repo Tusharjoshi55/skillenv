@@ -2,8 +2,10 @@ package com.skillenv.api.credential.service;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -30,7 +32,6 @@ import com.skillenv.api.internship.service.EnrollmentService;
 import com.skillenv.api.notification.service.NotificationService;
 import com.skillenv.api.projects.entity.MilestoneProgress;
 import com.skillenv.api.projects.entity.MilestoneStatus;
-import com.skillenv.api.projects.entity.ProjectStatus;
 import com.skillenv.api.projects.entity.ProjectSubmission;
 import com.skillenv.api.projects.repository.MilestoneProgressRepository;
 import com.skillenv.api.projects.repository.ProjectSubmissionRepository;
@@ -48,6 +49,7 @@ public class CertificateService {
     private final MilestoneProgressRepository milestoneProgressRepository;
     private final ProjectSubmissionRepository projectSubmissionRepository;
     private final PaymentRepository paymentRepository;
+    private final GitHubAnalysisService gitHubAnalysisService;
     private final NotificationService notificationService;
     private final boolean paymentRequired;
 
@@ -60,6 +62,7 @@ public class CertificateService {
             MilestoneProgressRepository milestoneProgressRepository,
             ProjectSubmissionRepository projectSubmissionRepository,
             PaymentRepository paymentRepository,
+            GitHubAnalysisService gitHubAnalysisService,
             NotificationService notificationService,
             @Value("${app.certificate.payment-required:true}") boolean paymentRequired) {
         this.certificateRepository = certificateRepository;
@@ -70,6 +73,7 @@ public class CertificateService {
         this.milestoneProgressRepository = milestoneProgressRepository;
         this.projectSubmissionRepository = projectSubmissionRepository;
         this.paymentRepository = paymentRepository;
+        this.gitHubAnalysisService = gitHubAnalysisService;
         this.notificationService = notificationService;
         this.paymentRequired = paymentRequired;
     }
@@ -87,6 +91,36 @@ public class CertificateService {
     }
 
     @Transactional
+    public Map<String, Object> analyzeFinalProjectGitHub(User user, Long internshipId) {
+        Enrollment enrollment = enrollmentService.getActiveEnrollment(user.getId(), internshipId);
+        ProjectSubmission finalProject = findFinalProject(enrollment);
+        if (finalProject == null || finalProject.getGithubUrl() == null || finalProject.getGithubUrl().isBlank()) {
+            throw new BadRequestException("Submit your final project with a GitHub repository URL before running analysis.");
+        }
+
+        GitHubAnalysisService.AnalysisResult result = gitHubAnalysisService.analyzeRepository(finalProject.getGithubUrl());
+        finalProject.setGithubAnalysisStatus(result.status());
+        finalProject.setGithubAnalysisScore(result.score());
+        finalProject.setGithubAnalysisSummary(result.summary());
+        finalProject.setGithubAnalyzedAt(LocalDateTime.now());
+        projectSubmissionRepository.save(finalProject);
+
+        notificationService.create(
+                user,
+                "GitHub Analysis Complete",
+                "Score: " + result.score() + "/100 (" + result.status() + ") — " + result.summary(),
+                "GITHUB_ANALYSIS"
+        );
+
+        return Map.of(
+                "status", result.status(),
+                "score", result.score(),
+                "summary", result.summary(),
+                "githubUrl", finalProject.getGithubUrl()
+        );
+    }
+
+    @Transactional
     public CertificateResponse issueCertificate(User user, Long internshipId) {
         Enrollment enrollment = enrollmentService.getActiveEnrollment(user.getId(), internshipId);
 
@@ -95,11 +129,23 @@ public class CertificateService {
             return buildResponse(user, enrollment);
         }
 
-        if (!isEligible(enrollment)) {
-            throw new BadRequestException("Complete all eligibility requirements before issuing a certificate.");
+        // Auto-run GitHub analysis if a repo is submitted and not yet analyzed
+        ProjectSubmission finalProject = findFinalProject(enrollment);
+        if (finalProject != null && finalProject.getGithubUrl() != null && !finalProject.getGithubUrl().isBlank()
+                && "NOT_RUN".equals(finalProject.getGithubAnalysisStatus())) {
+            GitHubAnalysisService.AnalysisResult result = gitHubAnalysisService.analyzeRepository(finalProject.getGithubUrl());
+            finalProject.setGithubAnalysisStatus(result.status());
+            finalProject.setGithubAnalysisScore(result.score());
+            finalProject.setGithubAnalysisSummary(result.summary());
+            finalProject.setGithubAnalyzedAt(LocalDateTime.now());
+            projectSubmissionRepository.save(finalProject);
         }
 
-        String paymentStatus = resolvePaymentStatus(enrollment.getId());
+        if (!isEligible(enrollment)) {
+            throw new BadRequestException("Complete all milestones, daily tasks, final project, and GitHub analysis check before issuing a certificate.");
+        }
+
+        String paymentStatus = resolvePaymentStatus(user.getId(), enrollment);
         if (paymentRequired && !"paid".equals(paymentStatus)) {
             throw new BadRequestException("Complete the certification payment before issuing the certificate.");
         }
@@ -115,6 +161,8 @@ public class CertificateService {
         certificate.setDuration(enrollment.getInternship().getDuration());
         certificate.setStartDate(enrollment.getStartDate());
         certificate.setEndDate(enrollment.getEndDate());
+        certificate.setGithubRepoUrl(finalProject != null ? finalProject.getGithubUrl() : null);
+        certificate.setGithubScore(finalProject != null ? finalProject.getGithubAnalysisScore() : null);
         certificate.setRevoked(false);
         certificateRepository.save(certificate);
 
@@ -124,7 +172,7 @@ public class CertificateService {
         notificationService.create(
                 user,
                 "Certificate Issued!",
-                "Congratulations! Your certificate ID is " + certCode + ".",
+                "Congratulations! Your verified certificate ID is " + certCode + ".",
                 "CERTIFICATE"
         );
 
@@ -137,45 +185,21 @@ public class CertificateService {
                 .orElse(null);
         if (certificate == null) {
             return new CertificateVerificationResponse(
-                    false,
-                    false,
-                    certificateId,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    "Certificate not found."
+                    false, false, certificateId, null, null, null, null, null, null, null, "Certificate not found."
             );
         }
         if (certificate.isRevoked()) {
             return new CertificateVerificationResponse(
-                    false,
-                    true,
-                    certificate.getCertificateId(),
-                    certificate.getStudentName(),
-                    certificate.getInternshipName(),
-                    certificate.getDomain(),
-                    certificate.getDuration(),
-                    certificate.getStartDate(),
-                    certificate.getEndDate(),
-                    certificate.getIssuedAt(),
+                    false, true, certificate.getCertificateId(), certificate.getStudentName(),
+                    certificate.getInternshipName(), certificate.getDomain(), certificate.getDuration(),
+                    certificate.getStartDate(), certificate.getEndDate(), certificate.getIssuedAt(),
                     "This certificate has been revoked."
             );
         }
         return new CertificateVerificationResponse(
-                true,
-                false,
-                certificate.getCertificateId(),
-                certificate.getStudentName(),
-                certificate.getInternshipName(),
-                certificate.getDomain(),
-                certificate.getDuration(),
-                certificate.getStartDate(),
-                certificate.getEndDate(),
-                certificate.getIssuedAt(),
+                true, false, certificate.getCertificateId(), certificate.getStudentName(),
+                certificate.getInternshipName(), certificate.getDomain(), certificate.getDuration(),
+                certificate.getStartDate(), certificate.getEndDate(), certificate.getIssuedAt(),
                 "Certificate verified successfully."
         );
     }
@@ -210,6 +234,7 @@ public class CertificateService {
                     <p>has successfully completed the</p>
                     <h2>%s</h2>
                     <p>Duration: %s &middot; %s to %s</p>
+                    <p>GitHub Evaluation Score: <strong>%s</strong></p>
                     <div class="meta">
                       Certificate ID: <strong>%s</strong><br/>
                       Issued by skillenv.in on %s
@@ -224,6 +249,7 @@ public class CertificateService {
                 certificate.getDuration(),
                 certificate.getStartDate().format(DISPLAY_DATE),
                 certificate.getEndDate().format(DISPLAY_DATE),
+                certificate.getGithubScore() != null ? certificate.getGithubScore() + "/100" : "Verified",
                 certificate.getCertificateId(),
                 certificate.getIssuedAt().toLocalDate().format(DISPLAY_DATE)
         );
@@ -237,7 +263,7 @@ public class CertificateService {
         boolean eligible = completedCount == requirements.size();
 
         Certificate issued = certificateRepository.findByEnrollmentId(enrollment.getId()).orElse(null);
-        String paymentStatus = resolvePaymentStatus(enrollment.getId());
+        String paymentStatus = resolvePaymentStatus(user.getId(), enrollment);
 
         return new CertificateResponse(
                 user.getFullName(),
@@ -275,12 +301,7 @@ public class CertificateService {
                 ? "completed"
                 : (reviewMilestones > 0 ? "in-review" : "pending");
 
-        List<ProjectSubmission> projects = projectSubmissionRepository.findByEnrollmentId(enrollment.getId());
-        ProjectSubmission finalProject = projects.stream()
-                .filter(p -> p.getProject().isFinalProject())
-                .findFirst()
-                .orElse(projects.isEmpty() ? null : projects.get(0));
-
+        ProjectSubmission finalProject = findFinalProject(enrollment);
         String req3Status = "pending";
         String req4Status = "pending";
         String req5Status = "pending";
@@ -290,11 +311,15 @@ public class CertificateService {
             boolean hasDocs = finalProject.getDocumentationUrl() != null && !finalProject.getDocumentationUrl().isBlank();
             req3Status = hasRepo ? "completed" : "pending";
             req4Status = hasDocs ? "completed" : "pending";
-            req5Status = switch (finalProject.getStatus()) {
-                case APPROVED -> "completed";
-                case SUBMITTED, UNDER_REVIEW -> "in-review";
-                default -> "pending";
-            };
+            String ghStatus = finalProject.getGithubAnalysisStatus();
+            if ("APPROVED".equals(finalProject.getStatus().name())
+                    || "PASSED".equals(ghStatus)
+                    || "PASSED_WITH_FALLBACK".equals(ghStatus)) {
+                req5Status = "completed";
+            } else if ("SUBMITTED".equals(finalProject.getStatus().name())
+                    || "UNDER_REVIEW".equals(finalProject.getStatus().name())) {
+                req5Status = "in-review";
+            }
         }
 
         return List.of(
@@ -324,18 +349,28 @@ public class CertificateService {
                 ),
                 new CertificateResponse.CertificateRequirementItem(
                         "requirement-5",
-                        "Pass final project evaluation",
-                        "Receive approval from the assigned project evaluator.",
+                        "Pass GitHub & project evaluation",
+                        "Pass automated GitHub repository analysis and final project evaluation.",
                         req5Status
                 )
         );
     }
 
-    private String resolvePaymentStatus(Long enrollmentId) {
+    private ProjectSubmission findFinalProject(Enrollment enrollment) {
+        List<ProjectSubmission> projects = projectSubmissionRepository.findByEnrollmentId(enrollment.getId());
+        return projects.stream()
+                .filter(p -> p.getProject().isFinalProject())
+                .findFirst()
+                .orElse(projects.isEmpty() ? null : projects.get(0));
+    }
+
+    private String resolvePaymentStatus(Long userId, Enrollment enrollment) {
         if (!paymentRequired) {
             return "not-required";
         }
-        return paymentRepository.existsByEnrollmentIdAndStatus(enrollmentId, "PAID") ? "paid" : "pending";
+        boolean paid = paymentRepository.existsByEnrollmentIdAndStatus(enrollment.getId(), "PAID")
+                || paymentRepository.existsByUserIdAndInternshipIdAndStatus(userId, enrollment.getInternship().getId(), "PAID");
+        return paid ? "paid" : "pending";
     }
 
     private String generateCertificateCode() {

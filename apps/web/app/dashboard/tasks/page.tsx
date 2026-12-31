@@ -71,19 +71,23 @@ export default function TasksPage() {
   }, [filter, search]);
 
   useEffect(() => {
-    void loadTasks();
+    const timer = setTimeout(() => {
+      void loadTasks();
+    }, 200);
+    return () => clearTimeout(timer);
   }, [loadTasks]);
 
   const selectedTask: TaskResponse | undefined = workspace?.tasks.find(
     (task) => task.id === selectedTaskId
   );
 
-  useEffect(() => {
-    if (selectedTask) {
-      setGithubUrl(selectedTask.githubUrl ?? "");
-      setNotes(selectedTask.notes ?? "");
-    }
-  }, [selectedTaskId, selectedTask?.githubUrl, selectedTask?.notes]);
+  function selectTask(task: TaskResponse) {
+    setSelectedTaskId(task.id);
+    setGithubUrl(task.githubUrl ?? "");
+    setNotes(task.notes ?? "");
+    setSubmissionMessage("");
+    setError("");
+  }
 
   async function handleStart() {
     if (!selectedTask) return;
@@ -262,11 +266,7 @@ export default function TasksPage() {
               return (
                 <button
                   key={task.id}
-                  onClick={() => {
-                    setSelectedTaskId(task.id);
-                    setSubmissionMessage("");
-                    setError("");
-                  }}
+                  onClick={() => selectTask(task)}
                   className={`w-full rounded-xl border p-4 text-left transition ${
                     active
                       ? "border-[#635BDB] bg-[#F8F7FF]"

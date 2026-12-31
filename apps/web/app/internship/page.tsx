@@ -6,6 +6,7 @@ import { ArrowRight, Clock3, Search } from "lucide-react";
 
 import Navbar from "@/components/layout/navbar";
 import Footer from "@/components/layout/footer";
+import CoursePreviewButton from "@/components/common/course-preview-button";
 import { getApiErrorMessage } from "@/lib/api";
 import { getInternshipIcon } from "@/lib/internship-icon";
 import { getInternships } from "@/lib/platform-api";
@@ -20,24 +21,27 @@ export default function InternshipsPage() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError("");
-    getInternships({
-      search: search.trim() || undefined,
-      difficulty: difficulty || undefined,
-    })
-      .then((data) => {
-        if (active) setInternships(data);
+    const timer = setTimeout(() => {
+      setLoading(true);
+      setError("");
+      getInternships({
+        search: search.trim() || undefined,
+        difficulty: difficulty || undefined,
       })
-      .catch((err) => {
-        if (active) setError(getApiErrorMessage(err));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+        .then((data) => {
+          if (active) setInternships(data);
+        })
+        .catch((err) => {
+          if (active) setError(getApiErrorMessage(err));
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }, 250);
 
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   }, [search, difficulty]);
 
@@ -63,6 +67,12 @@ export default function InternshipsPage() {
               Choose a learning path, complete structured daily tasks and
               develop a project that demonstrates your skills.
             </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <CoursePreviewButton title="Preview how it works" />
+              <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">
+                New Year Offer · Certificate at ₹99 (was ₹499)
+              </span>
+            </div>
           </div>
         </section>
 
@@ -145,9 +155,15 @@ export default function InternshipsPage() {
                         {item.description}
                       </p>
 
-                      <div className="mt-5 flex items-center gap-2 text-sm text-[var(--secondary)]">
-                        <Clock3 size={16} />
-                        {item.duration}
+                      <div className="mt-5 flex items-center justify-between text-sm text-[var(--secondary)]">
+                        <span className="flex items-center gap-2">
+                          <Clock3 size={16} />
+                          {item.duration}
+                        </span>
+                        <span>
+                          <span className="mr-1.5 text-xs line-through text-[#667085]">₹499</span>
+                          <strong className="text-emerald-400">₹{item.certificationFee}</strong>
+                        </span>
                       </div>
 
                       <div className="mt-5 flex flex-wrap gap-2">
@@ -173,6 +189,12 @@ export default function InternshipsPage() {
                 })}
               </div>
             )}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <CoursePreviewButton title="Preview how it works" />
+              <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">
+                New Year Offer · Certificate at ₹99 (was ₹499)
+              </span>
+            </div>
           </div>
         </section>
       </main>

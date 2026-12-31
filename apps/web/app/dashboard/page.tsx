@@ -65,7 +65,14 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-sm text-[#667085]">{data.today}</p>
+          <p className="text-sm text-[#98a2b3]">
+            {new Date(`${data.today}T00:00:00`).toLocaleDateString("en-US", {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+            })}
+          </p>
           <h1 className="mt-1 text-2xl font-bold text-[#171923] sm:text-3xl">
             Welcome back, {data.studentName}!
           </h1>
@@ -185,6 +192,41 @@ export default function DashboardPage() {
             Browse Internships
             <ArrowRight size={17} />
           </Link>
+        </section>
+      )}
+
+      {/* Everything Needed to Complete the Internship */}
+      {data.hasActiveInternship && (
+        <section className="rounded-2xl border border-[#1f2636] bg-[#111520] p-6">
+          <div className="mb-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#a7a1ff]">
+              Roadmap
+            </p>
+            <h2 className="mt-1 text-lg font-bold text-[#f3f4f8]">
+              Everything you need to complete this internship
+            </h2>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              { title: "1. Watch Videos & Study Material", desc: "Read daily notes & watch video modules", href: "/dashboard/internship" },
+              { title: "2. Code & Push to GitHub", desc: "Use built-in Code Lab with one-time GitHub connect", href: "/dashboard/code" },
+              { title: "3. Complete Daily Tasks", desc: "Submit practical assignment repositories", href: "/dashboard/tasks" },
+              { title: "4. Clear All Milestones", desc: "Pass stage reviews to unlock the capstone", href: "/dashboard/milestones" },
+              { title: "5. Download Offer Letter", desc: "Access your personalized official offer letter", href: "/dashboard/offer-letter" },
+              { title: "6. Analyze GitHub & Claim Certificate", desc: "Automated GitHub evaluation + verified ID", href: "/dashboard/certificate" },
+            ].map((step) => (
+              <Link
+                key={step.href}
+                href={step.href}
+                className="group rounded-xl border border-[#1f2636] bg-[#0d111a] p-4 transition hover:border-[#7c74ff]/50"
+              >
+                <p className="text-sm font-semibold text-[#f3f4f8] group-hover:text-[#b8b3ff]">
+                  {step.title}
+                </p>
+                <p className="mt-1 text-xs text-[#98a2b3]">{step.desc}</p>
+              </Link>
+            ))}
+          </div>
         </section>
       )}
 

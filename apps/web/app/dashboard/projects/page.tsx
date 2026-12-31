@@ -72,18 +72,22 @@ export default function ProjectsPage() {
   }, []);
 
   useEffect(() => {
-    void loadProjects();
+    const timer = setTimeout(() => {
+      void loadProjects();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadProjects]);
 
   const selected = workspace?.projects.find((p) => p.id === selectedProjectId);
 
-  useEffect(() => {
-    if (selected) {
-      setGithubUrl(selected.githubUrl ?? "");
-      setDocumentationUrl(selected.documentationUrl ?? "");
-      setNotes(selected.notes ?? "");
-    }
-  }, [selectedProjectId, selected?.githubUrl, selected?.documentationUrl, selected?.notes]);
+  function selectProject(p: ProjectWorkspaceResponse["projects"][number]) {
+    setSelectedProjectId(p.id);
+    setGithubUrl(p.githubUrl ?? "");
+    setDocumentationUrl(p.documentationUrl ?? "");
+    setNotes(p.notes ?? "");
+    setMessage("");
+    setError("");
+  }
 
   async function handleStart() {
     if (!selected) return;
@@ -212,11 +216,7 @@ export default function ProjectsPage() {
           {projects.map((project) => (
             <button
               key={project.id}
-              onClick={() => {
-                setSelectedProjectId(project.id);
-                setMessage("");
-                setError("");
-              }}
+              onClick={() => selectProject(project)}
               className={`w-full rounded-2xl border bg-white p-5 text-left transition ${
                 selectedProjectId === project.id
                   ? "border-[#635BDB] ring-2 ring-[#635BDB]/10"

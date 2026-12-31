@@ -68,11 +68,14 @@ export function AppProviders({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const cached = getStoredUser();
-    if (cached) {
-      setUserState(cached);
-    }
-    void refreshUser();
+    const timer = setTimeout(() => {
+      const cached = getStoredUser();
+      if (cached) {
+        setUserState(cached);
+      }
+      void refreshUser();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [refreshUser]);
 
   const setSession = useCallback((auth: AuthResponse) => {

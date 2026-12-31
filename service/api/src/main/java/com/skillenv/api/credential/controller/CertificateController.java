@@ -1,5 +1,7 @@
 package com.skillenv.api.credential.controller;
 
+import java.util.Map;
+
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -33,6 +35,13 @@ public class CertificateController {
             @RequestParam(required = false) Long internshipId) {
         User user = authService.getCurrentUser();
         return ResponseEntity.ok(certificateService.getCertificateStatus(user, internshipId));
+    }
+
+    @PostMapping("/analyze-github")
+    public ResponseEntity<Map<String, Object>> analyzeGithub(
+            @RequestParam(required = false) Long internshipId) {
+        User user = authService.getCurrentUser();
+        return ResponseEntity.ok(certificateService.analyzeFinalProjectGitHub(user, internshipId));
     }
 
     @PostMapping("/issue")

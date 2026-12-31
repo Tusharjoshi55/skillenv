@@ -75,6 +75,47 @@ skillenv/
 
 ---
 
+## What You Have To Do Outside (External Setup Checklist)
+
+1. **PostgreSQL Database**
+   - Create database `skillenv_db` on PostgreSQL (`localhost:5432`).
+   - Put `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` in `service/api/.env`.
+2. **Default Admin Login (Created Automatically on Startup)**
+   - **Email:** `admin@skillenv.in`
+   - **Password:** `Admin@12345`
+   - **Admin Dashboard URL:** `http://localhost:3000/admin` (Users, Billing, Courses create/edit/delete, Videos upload, Study Material create/edit/delete, Reviews)
+   - **Code Lab URL:** `http://localhost:3000/dashboard/code` (One-time GitHub connection + direct push + automated performance tracking)
+   - **New Year Offer:** Certificate fee defaulted to **₹99** (`CERT_FEE_AMOUNT=99.00`, `V4__new_year_discount_and_github_connect.sql`)
+   - **How to change:** Update `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `service/api/.env` (or change password inside `/dashboard/settings` after login).
+3. **Google Pay Scanner (Temporary Payment Gateway)**
+   - Save your QR scanner image at: `apps/web/public/images/gpay-qr.png`
+   - Set in `service/api/.env`:
+     ```env
+     GPAY_UPI_ID=yourname@okaxis
+     GPAY_MERCHANT_NAME=Skillenv
+     GPAY_QR_IMAGE_URL=/images/gpay-qr.png
+     ```
+   - Approve incoming student UTRs in **`/admin` → Billing** (approval auto-enrolls + issues Offer Letter).
+4. **Google Sign-In (OAuth 2.0 Setup)**
+   - Open [Google Cloud Console](https://console.cloud.google.com/) → **APIs & Services → Credentials → Create OAuth 2.0 Client ID (Web application)**.
+   - Add Authorized JavaScript origins: `http://localhost:3000` (and your production domain).
+   - Copy the Client ID into:
+     - `service/api/.env`: `GOOGLE_CLIENT_ID=<your-client-id>` and `GOOGLE_ALLOW_DEV_FALLBACK=false` (for production).
+     - `apps/web/.env.local`: `NEXT_PUBLIC_GOOGLE_CLIENT_ID=<your-client-id>`.
+   - *(Note: When left blank locally, the Google button uses a local dev modal so you can test right away.)*
+5. **GitHub Analysis Rate Limits (Optional)**
+   - Add `GITHUB_API_TOKEN=<github-pat>` in `service/api/.env` to raise GitHub API rate limits above 60 req/hr.
+6. **Production Hardening**
+   - Set a strong `JWT_SECRET` (32+ random characters).
+   - Replace local `uploads/` folder (`UPLOADS_DIR`) with S3/Cloudflare R2 when running multiple servers.
+   - Replace `ConcurrentMapCacheManager` with **Redis** + **PgBouncer** for multi-node 50,000+ user deployments.
+   - Replace manual GPay QR approval with Razorpay/Cashfree/Stripe webhooks when ready.
+
+## Additional Documentation (`docs/`)
+- [docs/architecture.md](docs/architecture.md) — End-to-end Google Sign-In → Google Pay QR → Offer Letter → Video Courses → GitHub Analysis → Certificate flow & 50,000-user scaling optimizations.
+- [docs/api-guidelines.md](docs/api-guidelines.md) — New API endpoints for Google Auth, UPI QR payments, Offer Letters, Video Courses, GitHub analysis, and Admin Dashboard (`/admin`).
+- [docs/development-setup.md](docs/development-setup.md) — How to add your Google Pay scanner (`apps/web/public/images/gpay-qr.png`), promote an `ADMIN`, and configure production scaling.
+
 ## Tech Stack
 
 ### Frontend (`apps/web`)

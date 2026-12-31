@@ -58,6 +58,12 @@ public class Certificate {
     @Column(name = "issued_at", nullable = false, updatable = false)
     private LocalDateTime issuedAt;
 
+    @Column(name = "github_repo_url", length = 500)
+    private String githubRepoUrl;
+
+    @Column(name = "github_score")
+    private Integer githubScore;
+
     @Column(name = "revoked", nullable = false)
     private boolean revoked = false;
 
@@ -144,6 +150,22 @@ public class Certificate {
 
     public LocalDateTime getIssuedAt() {
         return issuedAt;
+    }
+
+    public String getGithubRepoUrl() {
+        return githubRepoUrl;
+    }
+
+    public void setGithubRepoUrl(String githubRepoUrl) {
+        this.githubRepoUrl = githubRepoUrl;
+    }
+
+    public Integer getGithubScore() {
+        return githubScore;
+    }
+
+    public void setGithubScore(Integer githubScore) {
+        this.githubScore = githubScore;
     }
 
     public boolean isRevoked() {

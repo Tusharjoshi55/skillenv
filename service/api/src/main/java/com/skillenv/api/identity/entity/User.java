@@ -43,8 +43,23 @@ public class User {
     @Column(name = "github_username", length = 100)
     private String githubUsername;
 
+    @Column(name = "github_access_token", length = 500)
+    private String githubAccessToken;
+
+    @Column(name = "github_connected_at")
+    private LocalDateTime githubConnectedAt;
+
     @Column(name = "linkedin_url", length = 255)
     private String linkedinUrl;
+
+    @Column(name = "google_sub", unique = true, length = 120)
+    private String googleSub;
+
+    @Column(name = "avatar_url", length = 500)
+    private String avatarUrl;
+
+    @Column(name = "auth_provider", nullable = false, length = 30)
+    private String authProvider = "LOCAL";
 
     @Column(name = "active", nullable = false)
     private boolean active = true;
@@ -131,12 +146,52 @@ public class User {
         this.githubUsername = githubUsername;
     }
 
+    public String getGithubAccessToken() {
+        return githubAccessToken;
+    }
+
+    public void setGithubAccessToken(String githubAccessToken) {
+        this.githubAccessToken = githubAccessToken;
+    }
+
+    public LocalDateTime getGithubConnectedAt() {
+        return githubConnectedAt;
+    }
+
+    public void setGithubConnectedAt(LocalDateTime githubConnectedAt) {
+        this.githubConnectedAt = githubConnectedAt;
+    }
+
     public String getLinkedinUrl() {
         return linkedinUrl;
     }
 
     public void setLinkedinUrl(String linkedinUrl) {
         this.linkedinUrl = linkedinUrl;
+    }
+
+    public String getGoogleSub() {
+        return googleSub;
+    }
+
+    public void setGoogleSub(String googleSub) {
+        this.googleSub = googleSub;
+    }
+
+    public String getAvatarUrl() {
+        return avatarUrl;
+    }
+
+    public void setAvatarUrl(String avatarUrl) {
+        this.avatarUrl = avatarUrl;
+    }
+
+    public String getAuthProvider() {
+        return authProvider;
+    }
+
+    public void setAuthProvider(String authProvider) {
+        this.authProvider = authProvider;
     }
 
     public boolean isActive() {

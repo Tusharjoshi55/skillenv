@@ -65,6 +65,21 @@ export async function loginApi(payload: {
   return data;
 }
 
+export async function googleLoginApi(payload: {
+  idToken?: string;
+  email?: string;
+  fullName?: string;
+  avatarUrl?: string;
+  rememberMe?: boolean;
+}): Promise<AuthResponse> {
+  const { data } = await api.post<AuthResponse>("/auth/google", {
+    rememberMe: true,
+    ...payload,
+  });
+  saveAuthSession(data);
+  return data;
+}
+
 export async function forgotPasswordApi(payload: {
   email: string;
 }): Promise<ForgotPasswordResponse> {

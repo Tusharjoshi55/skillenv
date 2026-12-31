@@ -56,6 +56,18 @@ public class ProjectSubmission {
     @Column(name = "ai_evaluation_summary", columnDefinition = "TEXT")
     private String aiEvaluationSummary;
 
+    @Column(name = "github_analysis_status", nullable = false, length = 40)
+    private String githubAnalysisStatus = "NOT_RUN";
+
+    @Column(name = "github_analysis_score")
+    private Integer githubAnalysisScore;
+
+    @Column(name = "github_analysis_summary", columnDefinition = "TEXT")
+    private String githubAnalysisSummary;
+
+    @Column(name = "github_analyzed_at")
+    private LocalDateTime githubAnalyzedAt;
+
     @Column(name = "submitted_at")
     private LocalDateTime submittedAt;
 
@@ -154,6 +166,38 @@ public class ProjectSubmission {
 
     public void setAiEvaluationSummary(String aiEvaluationSummary) {
         this.aiEvaluationSummary = aiEvaluationSummary;
+    }
+
+    public String getGithubAnalysisStatus() {
+        return githubAnalysisStatus;
+    }
+
+    public void setGithubAnalysisStatus(String githubAnalysisStatus) {
+        this.githubAnalysisStatus = githubAnalysisStatus;
+    }
+
+    public Integer getGithubAnalysisScore() {
+        return githubAnalysisScore;
+    }
+
+    public void setGithubAnalysisScore(Integer githubAnalysisScore) {
+        this.githubAnalysisScore = githubAnalysisScore;
+    }
+
+    public String getGithubAnalysisSummary() {
+        return githubAnalysisSummary;
+    }
+
+    public void setGithubAnalysisSummary(String githubAnalysisSummary) {
+        this.githubAnalysisSummary = githubAnalysisSummary;
+    }
+
+    public LocalDateTime getGithubAnalyzedAt() {
+        return githubAnalyzedAt;
+    }
+
+    public void setGithubAnalyzedAt(LocalDateTime githubAnalyzedAt) {
+        this.githubAnalyzedAt = githubAnalyzedAt;
     }
 
     public LocalDateTime getSubmittedAt() {

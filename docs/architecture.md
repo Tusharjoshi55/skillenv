@@ -1,0 +1,16 @@
+# Skillenv Architecture & 50k-User Scalability
+
+## End-to-End Platform Flow
+1. **Browse Courses** — User visits `/internship` and selects a track (`/internships/[id]`).
+2. **Google Sign-In** — If not signed in, user clicks **Sign in with Google** (`POST /api/v1/auth/google`). In production, verifies the Google ID token via `oauth2.googleapis.com/tokeninfo` against `GOOGLE_CLIENT_ID`; locally uses the dev modal fallback when `GOOGLE_ALLOW_DEV_FALLBACK=true`.
+3. **Google Pay QR Payment** — Creates a UPI order (`POST /api/v1/billing/checkout`), displays your QR image (`/images/gpay-qr.png`), UPI ID, and `upi://pay` link. User scans, pays, and submits the 12-digit UTR (`POST /api/v1/billing/submit-upi`).
+4. **Admin Verification & Offer Letter** — Admin approves the UTR in `/admin` (`POST /api/v1/billing/admin/{id}/verify`). This atomically marks the payment `PAID`, enrolls the student, initializes tasks/milestones/projects, and issues a personalized **Offer Letter** (`SKV-OFR-YYYY-XXXXXX`) downloadable from `/dashboard/offer-letter`.
+5. **Learn & Build** — Student studies daily notes, watches **Video Courses** (`/dashboard/internship`), submits daily tasks (`/dashboard/tasks`), tracks milestones (`/dashboard/milestones`), and submits the final capstone project with GitHub & docs URLs (`/dashboard/projects`).
+6. **GitHub Analysis & Certificate** — Student runs **Analyze GitHub Repository** (`POST /api/v1/certificates/analyze-github`) which inspects the public repo via GitHub REST API (accessibility, language, description, size, README, stars) and scores `0–100`. After milestones and payment pass, `POST /api/v1/certificates/issue` generates a publicly verifiable certificate (`SKV-YYYY-XXXXXX`) at `/verify`.
+
+## 50,000-User Performance Optimizations
+- **Database (`V3__payments_offer_letters_videos_and_perf.sql`):** Composite indexes on `users(role, active)`, `internships(published, category, difficulty)`, `curriculum_days(internship_id, day_number)`, `internship_tasks(internship_id, day_number)`, `enrollments(user_id, status)`, `payments(status, created_at DESC)`, `payments(user_id, internship_id)`, `offer_letters(user_id)`, `video_courses(internship_id, published, module_order)`, and review submission status queues.
+- **HikariCP & Hibernate:** Pool sized to `max=40, min-idle=10` (`DB_POOL_MAX`), `open-in-view=false`, JDBC batching (`batch_size=50`, `order_inserts`, `order_updates`), `show-sql=false`.
+- **Spring Cache (`CacheConfig.java`):** In-memory caching for hot public reads (`internships`, `internshipById`, `curriculumDays`, `videoCourses`) with automatic `@CacheEvict` on admin writes. For multi-instance horizontal scaling beyond a single node, swap `ConcurrentMapCacheManager` to Redis.
+- **Tomcat & HTTP:** `gzip` response compression (`min-response-size: 1024`), tuned thread pool (`max=250`, `min-spare=25`, `max-connections=10000`, `accept-count=200`), and graceful shutdown.
+- **Frontend (`apps/web`):** Removed unused mock data files (`data/*.ts`) and empty placeholder components, added `250ms` search debouncing on `/internship`, `200ms` debounce on `/dashboard/tasks`, lazy iframe loading on video modules, and React Query client caching (`staleTime: 30s`).

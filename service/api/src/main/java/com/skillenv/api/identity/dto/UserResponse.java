@@ -12,7 +12,11 @@ public record UserResponse(
         Role role,
         String bio,
         String githubUsername,
+        boolean githubConnected,
+        LocalDateTime githubConnectedAt,
         String linkedinUrl,
+        String avatarUrl,
+        String authProvider,
         LocalDateTime createdAt
 ) {
     public static UserResponse from(User user) {
@@ -23,7 +27,11 @@ public record UserResponse(
                 user.getRole(),
                 user.getBio(),
                 user.getGithubUsername(),
+                user.getGithubUsername() != null && !user.getGithubUsername().isBlank(),
+                user.getGithubConnectedAt(),
                 user.getLinkedinUrl(),
+                user.getAvatarUrl(),
+                user.getAuthProvider(),
                 user.getCreatedAt()
         );
     }

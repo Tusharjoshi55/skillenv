@@ -61,8 +61,13 @@ export default function InternshipSection() {
             ))}
           </div>
         ) : error ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800">
-            {error}
+          <div className="rounded-xl border border-[#1f2636] bg-[#111520] p-6 text-center">
+            <p className="text-sm font-medium text-[#f3f4f8]">
+              Internship catalog is temporarily unavailable.
+            </p>
+            <p className="mt-1 text-xs text-[#98a2b3]">
+              Please ensure the API server is running and refresh the page.
+            </p>
           </div>
         ) : (
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -114,9 +119,13 @@ export default function InternshipSection() {
                   </div>
 
                   <div className="mt-7 border-t border-[var(--border)] pt-5">
-                    <p className="mb-4 text-xs text-[var(--secondary)]">
-                      {internship.price}
-                    </p>
+                    <div className="mb-4 flex items-center justify-between text-xs">
+                      <span className="text-[var(--secondary)]">New Year Offer</span>
+                      <span>
+                        <span className="mr-1.5 text-[#667085] line-through">₹499</span>
+                        <strong className="text-emerald-400">₹{internship.certificationFee}</strong>
+                      </span>
+                    </div>
 
                     <Link
                       href={`/internships/${internship.id}`}

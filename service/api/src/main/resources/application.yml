@@ -9,6 +9,13 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/skillenv_db}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:postgres}
+    hikari:
+      pool-name: SkillenvHikariPool
+      maximum-pool-size: ${DB_POOL_MAX:40}
+      minimum-idle: ${DB_POOL_MIN_IDLE:10}
+      connection-timeout: 10000
+      idle-timeout: 300000
+      max-lifetime: 1800000
 
   jpa:
     open-in-view: false
@@ -17,20 +24,38 @@ spring:
     show-sql: false
     properties:
       hibernate:
-        format_sql: true
+        format_sql: false
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
 
   flyway:
     enabled: true
     locations: classpath:db/migration
 
+  cache:
+    type: simple
+
 server:
   port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/html,text/xml,text/plain,text/css,application/javascript
+    min-response-size: 1024
+  tomcat:
+    threads:
+      max: ${SERVER_MAX_THREADS:250}
+      min-spare: ${SERVER_MIN_SPARE_THREADS:25}
+    accept-count: ${SERVER_ACCEPT_COUNT:200}
+    max-connections: ${SERVER_MAX_CONNECTIONS:10000}
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
   endpoint:
     health:
       show-details: never
@@ -42,9 +67,25 @@ app:
     remember-me-expiration-ms: ${JWT_REMEMBER_ME_EXPIRATION_MS:2592000000}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173}
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    allow-dev-fallback: ${GOOGLE_ALLOW_DEV_FALLBACK:true}
+  billing:
+    upi-id: ${GPAY_UPI_ID:your-upi-id@okaxis}
+    merchant-name: ${GPAY_MERCHANT_NAME:Skillenv}
+    qr-image-url: ${GPAY_QR_IMAGE_URL:/images/gpay-qr.png}
   certificate:
     payment-required: ${CERT_PAYMENT_REQUIRED:true}
-    fee-amount: ${CERT_FEE_AMOUNT:499.00}
+    fee-amount: ${CERT_FEE_AMOUNT:99.00}
     fee-currency: ${CERT_FEE_CURRENCY:INR}
   password-reset:
     expiration-minutes: ${PASSWORD_RESET_EXPIRATION_MINUTES:30}
+  admin:
+    email: ${ADMIN_EMAIL:admin@skillenv.in}
+    password: ${ADMIN_PASSWORD:Admin@12345}
+    full-name: ${ADMIN_FULL_NAME:Skillenv Admin}
+  uploads:
+    dir: ${UPLOADS_DIR:./uploads}
+  github:
+    api-token: ${GITHUB_API_TOKEN:}
+    min-pass-score: ${GITHUB_MIN_PASS_SCORE:40}

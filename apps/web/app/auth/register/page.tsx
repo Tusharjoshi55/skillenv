@@ -7,6 +7,7 @@ import { UserPlus } from "lucide-react";
 import type { FormEvent } from "react";
 
 import AuthLayout from "@/components/auth/auth-layout";
+import GoogleSignInButton from "@/components/auth/google-sign-in-button";
 import PasswordInput from "@/components/auth/password-input";
 import { useAuth } from "@/components/providers/auth-provider";
 import { getApiErrorMessage } from "@/lib/api";
@@ -57,6 +58,21 @@ export default function RegisterPage() {
       title="Create your account"
       description="Start learning, building and growing with skillenv.in."
     >
+      <div className="mb-5">
+        <GoogleSignInButton
+          label="Sign up with Google"
+          onSuccess={() => router.push("/dashboard")}
+        />
+        <div className="relative my-5 text-center">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-[#EAECF0]" />
+          </div>
+          <span className="relative bg-white px-3 text-xs text-[#98A2B3]">
+            or register with email
+          </span>
+        </div>
+      </div>
+
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="fullName" className="block text-sm font-medium mb-2">

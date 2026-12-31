@@ -3,6 +3,9 @@ package com.skillenv.api.catalog.service;
 import java.math.BigDecimal;
 import java.util.List;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,6 +15,7 @@ import com.skillenv.api.catalog.entity.Internship;
 import com.skillenv.api.catalog.repository.InternshipRepository;
 import com.skillenv.api.common.exception.ConflictException;
 import com.skillenv.api.common.exception.ResourceNotFoundException;
+import com.skillenv.api.config.CacheConfig;
 
 @Service
 public class InternshipCatalogService {
@@ -22,6 +26,10 @@ public class InternshipCatalogService {
         this.internshipRepository = internshipRepository;
     }
 
+    @Cacheable(
+            cacheNames = CacheConfig.CACHE_INTERNSHIPS,
+            key = "(#category ?: '') + '|' + (#difficulty ?: '') + '|' + (#search ?: '')"
+    )
     @Transactional(readOnly = true)
     public List<InternshipResponse> listInternships(String category, String difficulty, String search) {
         return internshipRepository.findByPublishedTrueOrderByIdAsc()
@@ -36,16 +44,26 @@ public class InternshipCatalogService {
     }
 
     @Transactional(readOnly = true)
+    public List<InternshipResponse> listAllAdmin() {
+        return internshipRepository.findAll().stream().map(InternshipResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
     public Internship getEntityById(Long id) {
         return internshipRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Internship not found with id: " + id));
     }
 
+    @Cacheable(cacheNames = CacheConfig.CACHE_INTERNSHIP_BY_ID, key = "#id")
     @Transactional(readOnly = true)
     public InternshipResponse getById(Long id) {
         return InternshipResponse.from(getEntityById(id));
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheConfig.CACHE_INTERNSHIPS, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.CACHE_INTERNSHIP_BY_ID, allEntries = true)
+    })
     @Transactional
     public InternshipResponse create(CreateInternshipRequest request) {
         if (internshipRepository.existsBySlug(request.slug().trim())) {
@@ -56,6 +74,10 @@ public class InternshipCatalogService {
         return InternshipResponse.from(internshipRepository.save(internship));
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheConfig.CACHE_INTERNSHIPS, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.CACHE_INTERNSHIP_BY_ID, allEntries = true)
+    })
     @Transactional
     public InternshipResponse update(Long id, CreateInternshipRequest request) {
         Internship internship = getEntityById(id);
@@ -67,6 +89,12 @@ public class InternshipCatalogService {
         return InternshipResponse.from(internshipRepository.save(internship));
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheConfig.CACHE_INTERNSHIPS, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.CACHE_INTERNSHIP_BY_ID, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.CACHE_CURRICULUM_DAYS, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.CACHE_VIDEO_COURSES, allEntries = true)
+    })
     @Transactional
     public void delete(Long id) {
         Internship internship = getEntityById(id);

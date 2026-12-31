@@ -43,7 +43,7 @@ export default function ProcessSection() {
   return (
     <section
       id="how-it-works"
-      className="section border-y border-[var(--border)] bg-white"
+      className="section border-y border-[var(--border)] bg-[#0d1017]"
     >
       <div className="container">
 

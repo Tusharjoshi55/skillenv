@@ -54,7 +54,10 @@ export default function MilestonesPage() {
   }, []);
 
   useEffect(() => {
-    void loadMilestones();
+    const timer = setTimeout(() => {
+      void loadMilestones();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadMilestones]);
 
   async function handleSubmitMilestone(milestoneId: number) {

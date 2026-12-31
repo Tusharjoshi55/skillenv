@@ -78,6 +78,11 @@ public class EnrollmentService {
 
     @Transactional
     public EnrollmentResponse enroll(User user, Long internshipId) {
+        return EnrollmentResponse.from(enrollAndGetEntity(user, internshipId));
+    }
+
+    @Transactional
+    public Enrollment enrollAndGetEntity(User user, Long internshipId) {
         if (enrollmentRepository.findByUserIdAndInternshipId(user.getId(), internshipId).isPresent()) {
             throw new ConflictException("You are already enrolled in this internship.");
         }
@@ -141,7 +146,7 @@ public class EnrollmentService {
                 "ENROLLMENT"
         );
 
-        return EnrollmentResponse.from(saved);
+        return saved;
     }
 
     @Transactional(readOnly = true)

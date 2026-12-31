@@ -5,9 +5,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-import type {
-  RequirementStatus,
-} from "@/data/certificate";
+import type { RequirementStatus } from "@/types/internship";
 
 interface CertificateStatusProps {
   status: RequirementStatus;

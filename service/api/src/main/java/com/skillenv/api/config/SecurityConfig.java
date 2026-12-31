@@ -46,9 +46,12 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/api/v1/auth/register",
                     "/api/v1/auth/login",
+                    "/api/v1/auth/google",
                     "/api/v1/auth/forgot-password",
                     "/api/v1/auth/reset-password"
                 ).permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/billing/config").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/uploads/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/internships/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/certificates/verify/**").permitAll()
                 .anyRequest().authenticated()

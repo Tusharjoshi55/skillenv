@@ -22,15 +22,18 @@ import {
   getCompletedDays,
   getCurrentEnrollment,
   getCurriculumDays,
+  getVideoCourses,
 } from "@/lib/platform-api";
 import type {
   CurriculumDayResponse,
   EnrollmentResponse,
+  VideoCourseResponse,
 } from "@/types/internship";
 
 export default function InternshipPage() {
   const [enrollment, setEnrollment] = useState<EnrollmentResponse | null>(null);
   const [days, setDays] = useState<CurriculumDayResponse[]>([]);
+  const [videos, setVideos] = useState<VideoCourseResponse[]>([]);
   const [completedDays, setCompletedDays] = useState<number[]>([]);
   const [selectedDay, setSelectedDay] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -44,13 +47,15 @@ export default function InternshipPage() {
       .then(async (current) => {
         if (!active) return;
         setEnrollment(current);
-        const [curriculum, completed] = await Promise.all([
+        const [curriculum, completed, videoList] = await Promise.all([
           getCurriculumDays(current.internshipId),
           getCompletedDays(current.id),
+          getVideoCourses(current.internshipId).catch(() => []),
         ]);
         if (!active) return;
         setDays(curriculum);
         setCompletedDays(completed);
+        setVideos(videoList);
         if (curriculum.length > 0) {
           const match = curriculum.find((d) => d.day === current.currentDay);
           setSelectedDay(match ? match.day : curriculum[0].day);
@@ -203,6 +208,40 @@ export default function InternshipPage() {
           </div>
         </div>
       </section>
+
+      {videos.length > 0 && (
+        <section className="rounded-2xl border border-[#EAECF0] bg-white p-6 space-y-4">
+          <div className="flex items-center gap-2">
+            <PlayCircle size={20} className="text-[#635BDB]" />
+            <h2 className="font-bold text-[#171923]">Video Courses</h2>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {videos.map((v) => (
+              <div key={v.id} className="overflow-hidden rounded-xl border border-[#EAECF0] bg-[#F8F9FC]">
+                <div className="aspect-video bg-black">
+                  <iframe
+                    src={v.videoUrl}
+                    title={v.title}
+                    className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    loading="lazy"
+                  />
+                </div>
+                <div className="p-3.5">
+                  <p className="text-[11px] font-semibold text-[#635BDB]">
+                    MODULE {v.moduleOrder} · {v.duration}
+                  </p>
+                  <h3 className="mt-1 text-sm font-bold text-[#171923]">{v.title}</h3>
+                  {v.description && (
+                    <p className="mt-1 text-xs text-[#667085]">{v.description}</p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {days.length === 0 ? (
         <div className="rounded-2xl border border-[#EAECF0] bg-white p-8 text-center text-sm text-[#667085]">
